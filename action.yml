@@ -1,0 +1,55 @@
+name: SchemaTern
+description: Check pull requests for breaking OpenAPI, GraphQL and Protobuf changes. Generate JSON, Markdown and SARIF on the runner.
+author: Aika Apps
+branding:
+  icon: shield
+  color: blue
+inputs:
+  worker:
+    description: Optional HTTPS origin of a separately configured SchemaTern App. Leave empty for public checks.
+    default: ''
+  github-token:
+    description: Runner token for a single sticky pull request comment. Leave empty for local artifacts only.
+    default: ''
+  license-key:
+    description: Offline AIKA1 key. Requires both commits locally. Disables network, reporting and automatic fetch.
+    default: ''
+  specs:
+    description: One POSIX contract root glob per line. Defaults to automatic discovery.
+    default: ''
+  fetch-base:
+    description: Resolve missing base and head commits in a shallow checkout.
+    default: 'true'
+  composed:
+    description: Follow local references in the repository.
+    default: 'true'
+  ignore-servers:
+    description: Ignore server URL changes.
+    default: 'true'
+outputs:
+  report:
+    description: Absolute path to the local JSON report
+    value: ${{ steps.guard.outputs.report }}
+  sarif:
+    description: Absolute path to the SARIF 2.1.0 report
+    value: ${{ steps.guard.outputs.sarif }}
+  markdown:
+    description: Absolute path to the migration table
+    value: ${{ steps.guard.outputs.markdown }}
+  exit:
+    description: Gate exit code
+    value: ${{ steps.guard.outputs.exit }}
+runs:
+  using: composite
+  steps:
+    - id: guard
+      shell: bash
+      env:
+        CG_WORKER: ${{ inputs.worker }}
+        CG_GITHUB_TOKEN: ${{ inputs.github-token }}
+        AIKA1_LICENSE_KEY: ${{ inputs.license-key }}
+        CG_FETCH: ${{ inputs.fetch-base }}
+        CG_COMPOSED: ${{ inputs.composed }}
+        CG_IGNORE_SERVERS: ${{ inputs.ignore-servers }}
+        CG_SPECS: ${{ inputs.specs }}
+      run: bash "$GITHUB_ACTION_PATH/scripts/runner.sh"
